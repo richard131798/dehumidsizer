@@ -1,0 +1,180 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AffiliateShowcase from '../../components/AffiliateShowcase.astro';
+import { SITE } from '../../config/site';
+import { SPACE_SCENARIOS, calculateDehumidifierSizing, buildPresetQuery } from '../../data/dehumidifiers';
+
+const spacesFaq = [
+  {
+    q: 'How does the 2019 DOE rating change basement sizing?',
+    a: 'The 2019 DOE Appendix X1 standard tests units at 65°F and 60% RH instead of 80°F. A 50-pint DOE unit today has the same compressor capacity as a pre-2019 70-pint dehumidifier.',
+  },
+  {
+    q: 'When do I need a crawlspace unit instead of a portable basement dehumidifier?',
+    a: 'Switch to a horizontal hot-gas defrost crawlspace unit (AlorAir HD55 or Santa Fe Compact70) whenever ambient temperatures drop below 60°F or vertical joist clearance is under 4 feet.',
+  },
+];
+
+const spacesLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Space Scenarios', item: `${SITE.url}/spaces/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Basement & Crawlspace Dehumidifier Sizing Scenarios',
+    url: `${SITE.url}/spaces/`,
+    description: '12 worked AHAM/DOE-2019 dehumidifier sizing proofs covering 500 to 4,000 sq ft basements, cold 50°F cellars, crawlspaces, and flood recovery.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: spacesFaq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="Basement & Crawlspace Sizing Guides | DehumidSizer"
+  description="Browse 12 worked DOE 2019 dehumidifier sizing scenarios from 500 sq ft musty rooms to 4,000 sq ft wet cellars and 50°F cold crawlspaces."
+  jsonLd={spacesLd}
+>
+  <div class="mx-auto max-w-5xl px-4 py-8 sm:px-8 space-y-8">
+    <section class="space-y-3 border-b pb-5" style="border-color:var(--border)" data-track-sec="spaces_header">
+      <div class="mono-label" style="color:var(--accent)">12 Worked AHAM / DOE 2019 Sizing Proofs</div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight" style="color:var(--ink)">
+        Basement, Crawlspace & Whole-Home Sizing Scenarios
+      </h1>
+      <p class="font-serif-editorial text-base max-w-3xl leading-relaxed" style="color:var(--muted)">
+        Pick the scenario closest to your room footprint, ceiling height, and ambient temperature. Every guide includes exact DOE 2019 pint math, cold-coil derating, and a 1-click preset into the interactive calculator.
+      </p>
+      <div class="flex flex-wrap gap-2.5 pt-1">
+        <a href="/" class="ui-btn-primary px-4 py-2 text-xs font-bold">Open Sizing Terminal →</a>
+        <a href="/compare/" class="ui-btn-secondary px-4 py-2 text-xs font-semibold">Compare All 10 Models →</a>
+      </div>
+    </section>
+
+    {/* Quick Sizing Formula & Rules */}
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4" data-track-sec="spaces_rules">
+      <div class="ui-card p-4 space-y-2">
+        <div class="mono-label" style="color:var(--accent)">4 Core Sizing Rules</div>
+        <ul class="list-disc pl-4 space-y-1.5 text-xs leading-relaxed" style="color:var(--ink-secondary)">
+          <li><strong>Ceiling Height Multiplier:</strong> Multiply sq ft by (Ceiling Ft / 8) — 12 ft ceilings add 50% more air volume.</li>
+          <li><strong>Cold-Coil Penalty (&lt;60°F):</strong> Add +2.4% DOE capacity per °F below 60°F and require 33°F hot-gas defrost.</li>
+          <li><strong>DOE-to-Legacy Ratio:</strong> Divide pre-2019 chart pints by 1.4 (70 old pints = 50 DOE 2019 pints).</li>
+          <li><strong>Drainage Reality:</strong> Above 45 pints/day, use gravity hose or a 16-ft built-in pump to avoid 3x daily bucket trips.</li>
+        </ul>
+      </div>
+      <div class="ui-card p-4 space-y-2">
+        <div class="mono-label" style="color:var(--accent)">Psychrometric Formula</div>
+        <pre
+          class="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed border rounded-lg"
+          style="background:var(--bg);border-color:var(--border);color:var(--ink)"
+        >{`Effective_SqFt = Area_SqFt * (Ceiling_Ft / 8)
+Cold_Derate    = Temp_F < 60 ? 1 + (60 - Temp_F) * 0.024 : 1.00
+DOE_2019_Pts   = ceil(Base_Load(Effective_SqFt, RH) * Cold_Derate)
+Legacy_AHAM    = round(DOE_2019_Pts * 1.40)`}</pre>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4" data-track-sec="spaces_grid">
+      {SPACE_SCENARIOS.map((sc) => {
+        const calc = calculateDehumidifierSizing(sc.preset);
+        return (
+          <article class="ui-card-interactive p-5 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="mono-label" style="color:var(--accent)">
+                  {calc.recommendedDoePints} DOE pts/d ({calc.legacyPre2019Pints} old)
+                </span>
+                <span class="font-mono text-[11px]" style="color:var(--muted)">
+                  {sc.preset.sqft.toLocaleString()} ft² · {sc.preset.tempF}°F
+                </span>
+              </div>
+              <h2 class="text-base font-bold leading-snug" style="color:var(--ink)">
+                <a href={`/spaces/${sc.slug}/`} class="hover:underline">{sc.h1}</a>
+              </h2>
+              <p class="text-xs leading-relaxed" style="color:var(--muted)">{sc.quickVerdict}</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs" style="border-color:var(--border)">
+              <a href={`/spaces/${sc.slug}/`} class="font-bold underline" style="color:var(--accent)">
+                Read worked proof →
+              </a>
+              <a href={buildPresetQuery(sc.preset)} class="font-mono text-[11px] hover:underline" style="color:var(--muted)">
+                Load preset ↗
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </section>
+
+    {/* DOE 2019 vs Pre-2019 Quick Conversion Table */}
+    <section class="ui-card p-5 space-y-3" data-track-sec="doe_conversion_chart">
+      <div class="mono-label" style="color:var(--accent)">Federal Standard Reference</div>
+      <h2 class="text-lg font-bold" style="color:var(--ink)">2019 DOE vs Pre-2019 AHAM Pint Conversion</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b mono-label" style="border-color:var(--border);color:var(--muted)">
+              <th class="py-2 pr-4">2019 DOE Label (65°F / 60% RH)</th>
+              <th class="py-2 pr-4">Pre-2019 Old Label (80°F / 60% RH)</th>
+              <th class="py-2">Typical Coverage Class</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y font-mono" style="border-color:var(--border)">
+            <tr>
+              <td class="py-2 pr-4 font-bold" style="color:var(--accent)">20–22 Pints</td>
+              <td class="py-2 pr-4">30 Pints</td>
+              <td class="py-2 font-sans" style="color:var(--muted)">300–500 sq ft lightly damp bedrooms / closets</td>
+            </tr>
+            <tr>
+              <td class="py-2 pr-4 font-bold" style="color:var(--accent)">35 Pints</td>
+              <td class="py-2 pr-4">50 Pints</td>
+              <td class="py-2 font-sans" style="color:var(--muted)">500–1,200 sq ft moderately damp basements</td>
+            </tr>
+            <tr>
+              <td class="py-2 pr-4 font-bold" style="color:var(--accent)">50 Pints</td>
+              <td class="py-2 pr-4">70 Pints</td>
+              <td class="py-2 font-sans" style="color:var(--muted)">1,200–2,400 sq ft damp-to-wet residential basements</td>
+            </tr>
+            <tr>
+              <td class="py-2 pr-4 font-bold" style="color:var(--accent)">55–70 Pints (Pro)</td>
+              <td class="py-2 pr-4">75–95 Pints</td>
+              <td class="py-2 font-sans" style="color:var(--muted)">Cold 45°F–58°F crawlspaces & heavy-duty basements</td>
+            </tr>
+            <tr>
+              <td class="py-2 pr-4 font-bold" style="color:var(--accent)">80–85+ Pints (Pro)</td>
+              <td class="py-2 pr-4">110–120+ Pints</td>
+              <td class="py-2 font-sans" style="color:var(--muted)">2,500–4,500 sq ft whole-home ducted or flood recovery</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {/* FAQ */}
+    <section class="space-y-3" data-track-sec="spaces_faq">
+      <h2 class="text-lg font-bold" style="color:var(--ink)">Sizing Standards FAQ</h2>
+      <div class="divide-y border-t border-b" style="border-color:var(--border)">
+        {spacesFaq.map((f) => (
+          <div class="py-3 space-y-1">
+            <h3 class="text-sm font-bold" style="color:var(--ink)">{f.q}</h3>
+            <p class="text-xs leading-relaxed" style="color:var(--muted)">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <AffiliateShowcase sourceTag="spaces_hub" />
+  </div>
+</BaseLayout>

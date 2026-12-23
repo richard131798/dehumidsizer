@@ -1,0 +1,162 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AffiliateShowcase from '../../components/AffiliateShowcase.astro';
+import { SITE } from '../../config/site';
+import { DEHUMIDIFIERS, COMPARISON_PAIRS } from '../../data/dehumidifiers';
+
+const compareIndexLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Compare 10 DOE 2019 Dehumidifiers',
+  url: `${SITE.url}/compare/`,
+  description: 'Side-by-side 2019 DOE pint capacity, Energy Star IEF, min operating temperature, pump lift, and noise ledger for 10 dehumidifiers.',
+};
+---
+
+<BaseLayout
+  title="Compare 10 DOE 2019 Dehumidifiers | DehumidSizer"
+  description="Filter and compare 10 verified 2026 DOE-rated basement, crawlspace, and whole-home dehumidifiers by pint capacity, IEF, noise, and pump lift."
+  jsonLd={compareIndexLd}
+>
+  <div class="mx-auto max-w-5xl px-4 py-8 sm:px-8 space-y-8">
+    <section class="space-y-2 border-b pb-5" style="border-color:var(--border)" data-track-sec="compare_header">
+      <div class="mono-label" style="color:var(--accent)">Canonical 2026 Hardware Ledger</div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight" style="color:var(--ink)">
+        Compare 10 Verified DOE 2019 Dehumidifiers
+      </h1>
+      <p class="font-serif-editorial text-base max-w-3xl leading-relaxed" style="color:var(--muted)">
+        Every specification below uses the federal 2019 DOE Appendix X1 standard (65°F / 60% RH) alongside pre-2019 legacy equivalents, verified Energy Star IEF (L/kWh), and real low-temperature cutoffs.
+      </p>
+    </section>
+
+    {/* Interactive Class Filter */}
+    <section class="space-y-4" data-track-sec="compare_table">
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter models by class">
+        {[
+          { key: 'all', label: 'All 10 Models' },
+          { key: 'portable', label: 'Portable (5)' },
+          { key: 'crawlspace', label: 'Crawlspace (2)' },
+          { key: 'whole-home', label: 'Whole-Home (1)' },
+          { key: 'commercial', label: 'Commercial SLGR (1)' },
+          { key: 'pump', label: 'Built-In Pump Only' },
+        ].map((f, idx) => (
+          <button
+            type="button"
+            data-filter-class={f.key}
+            class="rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition"
+            style={
+              idx === 0
+                ? 'background:var(--ink);color:var(--bg);border-color:var(--ink)'
+                : 'background:var(--surface);color:var(--ink);border-color:var(--border)'
+            }
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div class="overflow-x-auto ui-card">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b mono-label" style="border-color:var(--border);background:var(--surface-alt);color:var(--muted)">
+              <th class="py-2.5 px-3">Model & Class</th>
+              <th class="py-2.5 px-2.5">DOE 19</th>
+              <th class="py-2.5 px-2.5">Legacy</th>
+              <th class="py-2.5 px-2.5">IEF (L/kWh)</th>
+              <th class="py-2.5 px-2.5">Min Temp</th>
+              <th class="py-2.5 px-2.5">Pump Lift</th>
+              <th class="py-2.5 px-2.5">Noise</th>
+              <th class="py-2.5 px-2.5">Watts</th>
+              <th class="py-2.5 px-3">Check</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {DEHUMIDIFIERS.map((m) => (
+              <tr
+                data-model-row
+                data-class={m.unitClass}
+                data-has-pump={m.pumpLiftFt > 0 ? '1' : '0'}
+                style="background:var(--surface)"
+              >
+                <td class="py-3 px-3">
+                  <div class="font-bold" style="color:var(--ink)">{m.name}</div>
+                  <div class="text-[11px]" style="color:var(--muted)">
+                    {m.unitClass} · {m.priceTier} · {m.warrantyYears}-yr warranty
+                  </div>
+                </td>
+                <td class="py-3 px-2.5 font-mono font-bold" style="color:var(--accent)">{m.doePints} pt</td>
+                <td class="py-3 px-2.5 font-mono" style="color:var(--muted)">{m.legacyPints} pt</td>
+                <td class="py-3 px-2.5 font-mono font-semibold" style="color:var(--ink)">{m.ief.toFixed(2)}</td>
+                <td class="py-3 px-2.5 font-mono" style={m.minTempF <= 40 ? 'color:var(--ok);font-weight:700' : 'color:var(--ink)'}>{m.minTempF}°F</td>
+                <td class="py-3 px-2.5 font-mono" style="color:var(--ink)">{m.pumpLiftFt > 0 ? `${m.pumpLiftFt} ft` : 'Gravity/Bkt'}</td>
+                <td class="py-3 px-2.5 font-mono" style="color:var(--ink)">{m.noiseDba} dBA</td>
+                <td class="py-3 px-2.5 font-mono" style="color:var(--muted)">{m.watts}W</td>
+                <td class="py-3 px-3 whitespace-nowrap">
+                  <a
+                    href={`/api/go?p=${m.affiliateSlug}`}
+                    target="_blank"
+                    rel="sponsored nofollow noopener"
+                    class="ui-btn-accent inline-block px-2.5 py-1 text-[11px] font-bold"
+                  >
+                    Amazon →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-[11px]" style="color:var(--subtle)">
+        FTC Disclosure: Links via /api/go are Amazon Associates affiliate links (tag=fieldspec-20). We never hardcode live prices; click through to confirm real-time pricing.
+      </p>
+    </section>
+
+    {/* 10 Head-to-Head Matchups */}
+    <section class="space-y-4" data-track-sec="head_to_head_grid">
+      <div class="border-b pb-2" style="border-color:var(--border)">
+        <div class="mono-label" style="color:var(--accent)">Direct Buyer Verdicts</div>
+        <h2 class="text-xl font-bold tracking-tight" style="color:var(--ink)">
+          10 Head-to-Head Dehumidifier Matchups
+        </h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {COMPARISON_PAIRS.map((cp) => (
+          <a href={`/compare/${cp.slug}/`} class="ui-card-interactive p-4 flex flex-col justify-between gap-2">
+            <div class="space-y-1.5">
+              <div class="mono-label text-[10px]" style="color:var(--accent)">Head-to-Head Comparison</div>
+              <h3 class="text-sm font-bold leading-snug" style="color:var(--ink)">{cp.h1}</h3>
+              <p class="text-xs leading-relaxed" style="color:var(--muted)">{cp.winnerSummary}</p>
+            </div>
+            <div class="text-xs font-semibold pt-1" style="color:var(--accent)">Read full spec verdict →</div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <AffiliateShowcase sourceTag="compare_hub" />
+  </div>
+
+  <script is:inline>
+    (function () {
+      var btns = document.querySelectorAll('[data-filter-class]');
+      var rows = document.querySelectorAll('[data-model-row]');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-filter-class');
+          btns.forEach(function (b) {
+            var act = b === btn;
+            b.style.background = act ? 'var(--ink)' : 'var(--surface)';
+            b.style.color = act ? 'var(--bg)' : 'var(--ink)';
+            b.style.borderColor = act ? 'var(--ink)' : 'var(--border)';
+          });
+          rows.forEach(function (r) {
+            var cls = r.getAttribute('data-class');
+            var hasPump = r.getAttribute('data-has-pump') === '1';
+            var show = key === 'all' || (key === 'pump' ? hasPump : cls === key);
+            r.style.display = show ? '' : 'none';
+          });
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

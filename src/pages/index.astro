@@ -1,0 +1,1128 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EmbedWidgetSnippets from '../components/EmbedWidgetSnippets.astro';
+import AffiliateShowcase from '../components/AffiliateShowcase.astro';
+import { SITE } from '../config/site';
+import { buildHomeJsonLd } from '../lib/home-schema';
+import {
+  DEHUMIDIFIERS,
+  DAMPNESS_META,
+  SLIDER_BOUNDS,
+  SPACE_SCENARIOS,
+  COMPARISON_PAIRS,
+  calculateDehumidifierSizing,
+} from '../data/dehumidifiers';
+
+const initialResult = calculateDehumidifierSizing({
+  sqft: 1500,
+  ceilingFt: 8,
+  dampness: 'very',
+  tempF: 62,
+  drainage: 'pump',
+  kwhRate: 0.17,
+});
+
+const homeJsonLd = [
+  ...buildHomeJsonLd(),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'DehumidSizer DOE 2019 Basement Calculator',
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Web Browser',
+    url: `${SITE.url}/`,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description: SITE.description,
+  },
+];
+---
+
+<BaseLayout
+  title="DehumidSizer — DOE 2019 Dehumidifier Size Calculator"
+  description="Calculate exact 2019 DOE pint capacity, cold-basement (<60°F) coil derating, and monthly kWh cost across 10 verified dehumidifiers."
+  jsonLd={homeJsonLd}
+  hideNextSteps={true}
+>
+  <div class="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8 space-y-8">
+    {/* Editorial-Technical Header Statement (Anthropic Sans-to-Serif Signature) */}
+    <section class="space-y-2 border-b pb-5" style="border-color:var(--border)" data-track-sec="hero_terminal">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="mono-label" style="color:var(--accent)">
+          DOE 2019 Appendix X1 · 65°F / 60% RH Psychrometric Terminal
+        </span>
+        <span class="mono-label" style="color:var(--subtle)">
+          10 Verified Models · Zero Signup
+        </span>
+      </div>
+      <h1 class="text-2xl sm:text-[34px] leading-tight tracking-tight" style="color:var(--ink)">
+        <span class="font-bold">Size your basement dehumidifier</span>{' '}
+        <span class="font-serif-editorial font-normal">
+          using real 2019 DOE pints, cold-coil defrost derating, and exact monthly kWh math.
+        </span>
+      </h1>
+      <p class="text-xs sm:text-[13px] leading-relaxed" style="color:var(--ink-secondary)">
+        <strong style="color:var(--accent)">Quick Verdict:</strong> Most 1,500 sq ft very-damp basements need <strong>42–50 DOE 2019 pints/day</strong> (equal to a pre-2019 70-pint label); below 60°F, specify a 33°F hot-gas defrost crawlspace unit.
+      </p>
+      <div class="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Popular basement presets">
+        <span class="mono-label text-[10px] mr-1" style="color:var(--subtle)">Popular Presets:</span>
+        <a
+          href="/?sqft=1500&damp=very-damp&temp=62"
+          class="rounded-full border px-2.5 py-1 text-[11px] font-mono font-semibold transition hover:opacity-80"
+          style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+        >
+          1,500 ft² Very Damp · 62°F
+        </a>
+        <a
+          href="/?sqft=1200&damp=wet&temp=52"
+          class="rounded-full border px-2.5 py-1 text-[11px] font-mono font-semibold transition hover:opacity-80"
+          style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+        >
+          1,200 ft² Cold Wet · 52°F
+        </a>
+        <a
+          href="/?sqft=3000&damp=moderate&temp=65"
+          class="rounded-full border px-2.5 py-1 text-[11px] font-mono font-semibold transition hover:opacity-80"
+          style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+        >
+          3,000 ft² Moderate · 65°F
+        </a>
+      </div>
+    </section>
+
+    {/* Main Interactive Workbench Grid: Controls + Reactive SVG Cross-Section */}
+    <section
+      class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start"
+      data-track-sec="sizing_workbench"
+      aria-label="Dehumidifier sizing calculator"
+    >
+      {/* Left Column: Dense Instrument Controls */}
+      <div class="xl:col-span-5 ui-card p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b pb-2.5" style="border-color:var(--border)">
+          <span class="mono-label font-semibold" style="color:var(--ink)">Room & Environment Inputs</span>
+          <button
+            type="button"
+            id="ds-reset-btn"
+            class="mono-label underline cursor-pointer"
+            style="color:var(--muted)"
+          >
+            Reset
+          </button>
+        </div>
+
+        {/* Space Area */}
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="ds-sqft" class="font-semibold" style="color:var(--ink)">Space Area</label>
+            <span class="font-mono font-bold" style="color:var(--accent)">
+              <span id="ds-sqft-val">1,500</span> sq ft
+            </span>
+          </div>
+          <input
+            id="ds-sqft"
+            name="sqft"
+            type="range"
+            class="ds-slider"
+            min={SLIDER_BOUNDS.sqft.min}
+            max={SLIDER_BOUNDS.sqft.max}
+            step={SLIDER_BOUNDS.sqft.step}
+            value={initialResult.input.sqft}
+          />
+          <div class="flex justify-between font-mono text-[10px]" style="color:var(--subtle)">
+            <span>300 ft²</span>
+            <span>1,500 ft²</span>
+            <span>3,000 ft²</span>
+            <span>4,500 ft²</span>
+          </div>
+        </div>
+
+        {/* Ceiling Height & Ambient Temp Row */}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="ds-ceiling" class="font-semibold" style="color:var(--ink)">Ceiling Height</label>
+              <span class="font-mono font-bold" style="color:var(--ink)">
+                <span id="ds-ceiling-val">8.0</span> ft
+              </span>
+            </div>
+            <input
+              id="ds-ceiling"
+              name="ceilingFt"
+              type="range"
+              class="ds-slider"
+              min={SLIDER_BOUNDS.ceilingFt.min}
+              max={SLIDER_BOUNDS.ceilingFt.max}
+              step={SLIDER_BOUNDS.ceilingFt.step}
+              value={initialResult.input.ceilingFt}
+            />
+            <div class="flex justify-between font-mono text-[10px]" style="color:var(--subtle)">
+              <span>7 ft</span>
+              <span>9.5 ft</span>
+              <span>12 ft</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="ds-temp" class="font-semibold" style="color:var(--ink)">Ambient Temp</label>
+              <span class="font-mono font-bold" id="ds-temp-readout" style="color:var(--ink)">
+                <span id="ds-temp-val">62</span>°F
+              </span>
+            </div>
+            <input
+              id="ds-temp"
+              name="tempF"
+              type="range"
+              class="ds-slider"
+              min={SLIDER_BOUNDS.tempF.min}
+              max={SLIDER_BOUNDS.tempF.max}
+              step={SLIDER_BOUNDS.tempF.step}
+              value={initialResult.input.tempF}
+            />
+            <div class="flex justify-between font-mono text-[10px]" style="color:var(--subtle)">
+              <span>45°F Cold</span>
+              <span>60°F</span>
+              <span>80°F</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Dampness Severity */}
+        <div class="space-y-1.5">
+          <label for="ds-dampness" class="block text-xs font-semibold" style="color:var(--ink)">
+            Dampness Severity
+          </label>
+          <select
+            id="ds-dampness"
+            name="dampness"
+            class="w-full rounded-lg border px-3 py-2 text-xs font-medium"
+            style="background:var(--bg);border-color:var(--border-strong);color:var(--ink)"
+          >
+            <option value="moderate">Moderately Damp (55–65% RH)</option>
+            <option value="very" selected>Very Damp (65–75% RH)</option>
+            <option value="wet">Wet / Musty (75–85% RH)</option>
+            <option value="extreme">Extremely Wet / Standing Seepage (&gt;85% RH)</option>
+          </select>
+          <p id="ds-damp-symptom" class="text-[11px] leading-snug" style="color:var(--muted)">
+            {DAMPNESS_META.very.symptom}
+          </p>
+        </div>
+
+        {/* Drainage Method */}
+        <div class="space-y-1.5">
+          <span class="block text-xs font-semibold" style="color:var(--ink)">Condensate Drainage</span>
+          <div class="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Drainage method">
+            {[
+              { id: 'bucket', label: 'Bucket' },
+              { id: 'gravity', label: 'Gravity Hose' },
+              { id: 'pump', label: 'Built-In Pump' },
+            ].map((d) => (
+              <button
+                type="button"
+                data-drain-opt={d.id}
+                class="rounded-lg border px-2 py-1.5 text-xs font-semibold cursor-pointer transition text-center"
+                style={
+                  d.id === initialResult.input.drainage
+                    ? 'background:var(--ink);color:var(--bg);border-color:var(--ink)'
+                    : 'background:var(--bg);color:var(--ink);border-color:var(--border)'
+                }
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Electricity Rate */}
+        <div class="space-y-1.5 border-t pt-3" style="border-color:var(--border)">
+          <div class="flex items-center justify-between text-xs">
+            <label for="ds-kwh" class="font-semibold" style="color:var(--ink)">Electricity Rate</label>
+            <span class="font-mono font-bold" style="color:var(--ink)">
+              $<span id="ds-kwh-val">0.17</span>/kWh
+            </span>
+          </div>
+          <input
+            id="ds-kwh"
+            name="kwhRate"
+            type="range"
+            class="ds-slider"
+            min={SLIDER_BOUNDS.kwhRate.min}
+            max={SLIDER_BOUNDS.kwhRate.max}
+            step={SLIDER_BOUNDS.kwhRate.step}
+            value={initialResult.input.kwhRate}
+          />
+          <div class="flex justify-between font-mono text-[10px]" style="color:var(--subtle)">
+            <span>$0.10</span>
+            <span>US Avg $0.17</span>
+            <span>$0.45/kWh</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Column: Live Readouts + True Reactive SVG Cross-Section */}
+      <div class="xl:col-span-7 space-y-4">
+        {/* Top KPI Strip */}
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="ui-card p-3 space-y-0.5">
+            <div class="mono-label text-[10px]" style="color:var(--subtle)">2019 DOE Target</div>
+            <div class="font-mono text-2xl font-bold leading-none" style="color:var(--accent)">
+              <span id="out-doe-pints">{initialResult.recommendedDoePints}</span>
+              <span class="text-xs font-normal" style="color:var(--muted)"> pts/d</span>
+            </div>
+          </div>
+          <div class="ui-card p-3 space-y-0.5">
+            <div class="mono-label text-[10px]" style="color:var(--subtle)">Pre-2019 Equiv</div>
+            <div class="font-mono text-2xl font-bold leading-none" style="color:var(--ink)">
+              <span id="out-legacy-pints">{initialResult.legacyPre2019Pints}</span>
+              <span class="text-xs font-normal" style="color:var(--muted)"> pts</span>
+            </div>
+          </div>
+          <div class="ui-card p-3 space-y-0.5">
+            <div class="mono-label text-[10px]" style="color:var(--subtle)">Air Volume</div>
+            <div class="font-mono text-xl font-bold leading-tight" style="color:var(--ink)">
+              <span id="out-volume">{initialResult.volumeCuFt.toLocaleString()}</span>
+              <span class="text-[11px] font-normal" style="color:var(--muted)"> ft³</span>
+            </div>
+          </div>
+          <div class="ui-card p-3 space-y-0.5">
+            <div class="mono-label text-[10px]" style="color:var(--subtle)">Est. Power</div>
+            <div class="font-mono text-xl font-bold leading-tight" style="color:var(--ink)">
+              $<span id="out-cost">{initialResult.estimatedMonthlyCostUsd.toFixed(0)}</span>
+              <span class="text-[11px] font-normal" style="color:var(--muted)">/mo</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Low-Temperature Defrost / Desiccant Alert Banner (auto-activates < 60°F) */}
+        <div
+          id="ds-cold-alert"
+          class="hidden rounded-lg border px-4 py-3 text-xs leading-relaxed"
+          style="background:color-mix(in srgb, var(--warn) 12%, var(--surface));border-color:var(--warn);color:var(--ink)"
+          role="alert"
+        >
+          <strong class="font-bold">Cold-Basement Derating Active (<span id="ds-cold-mult">1.15</span>x):</strong>{' '}
+          <span id="ds-cold-msg">
+            Below 60°F, standard residential coils frost over and lose 20–35% capacity. Specify a 33°F hot-gas defrost crawlspace unit (AlorAir HD55 or SLGR 850X).
+          </span>
+        </div>
+
+        {/* TRUE REACTIVE SVG BASEMENT MOISTURE & AIRFLOW CROSS-SECTION */}
+        <div class="ui-card p-3.5 sm:p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="mono-label" style="color:var(--muted)">
+              Live Psychrometric Cross-Section · Target 45% RH
+            </span>
+            <span id="svg-status-pill" class="font-mono text-[11px] font-semibold" style="color:var(--accent)">
+              Pump Lift Discharge (16 ft)
+            </span>
+          </div>
+
+          <div class="w-full overflow-hidden rounded-lg border" style="background:var(--bg);border-color:var(--border)">
+            <svg
+              id="ds-basement-svg"
+              viewBox="0 0 640 270"
+              class="w-full h-auto block"
+              role="img"
+              aria-label="Interactive basement moisture and dehumidifier airflow cross-section"
+            >
+              {/* Soil & Grade Cutaway */}
+              <rect x="0" y="0" width="640" height="270" fill="var(--bg)" />
+              <line x1="16" y1="62" x2="624" y2="62" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 4" />
+              <text x="24" y="54" fill="var(--subtle)" font-family="JetBrains Mono, monospace" font-size="9">OUTSIDE GRADE LEVEL</text>
+
+              {/* Dynamic Foundation Envelope (updated by JS for sqft & ceiling height) */}
+              <rect
+                id="svg-room-wall"
+                x="60"
+                y="72"
+                width="360"
+                height="136"
+                rx="4"
+                fill="var(--surface)"
+                stroke="var(--ink-secondary)"
+                stroke-width="3"
+              />
+              <rect
+                id="svg-room-interior"
+                x="68"
+                y="80"
+                width="344"
+                height="120"
+                fill="var(--bg)"
+                stroke="var(--border)"
+                stroke-width="1"
+              />
+
+              {/* Moisture Vapor Density Contours (mutated dynamically by dampness) */}
+              <g id="svg-vapor-group" opacity="0.65">
+                <path id="svg-vapor-1" d="M 85 110 Q 150 96 220 110 T 360 110" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 4" />
+                <path id="svg-vapor-2" d="M 85 138 Q 160 124 235 138 T 370 138" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="6 4" />
+                <path id="svg-vapor-3" d="M 85 166 Q 155 152 230 166 T 365 166" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 3" />
+                <path id="svg-vapor-4" d="M 85 186 Q 165 174 245 186 T 375 186" fill="none" stroke="var(--accent)" stroke-width="2.2" opacity="0" />
+              </g>
+
+              {/* Dehumidifier Unit Block inside Basement */}
+              <g id="svg-unit-group" transform="translate(104, 146)">
+                <rect x="0" y="0" width="46" height="52" rx="4" fill="var(--ink)" />
+                <rect x="7" y="8" width="32" height="12" rx="2" fill="var(--accent)" />
+                <line x1="9" y1="28" x2="37" y2="28" stroke="var(--bg)" stroke-width="1.5" opacity="0.6" />
+                <line x1="9" y1="34" x2="37" y2="34" stroke="var(--bg)" stroke-width="1.5" opacity="0.6" />
+                <text x="23" y="47" text-anchor="middle" fill="var(--bg)" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700">UNIT</text>
+              </g>
+
+              {/* Dry Airflow Plume */}
+              <path
+                id="svg-airflow-arc"
+                d="M 152 154 C 205 112, 275 112, 330 144"
+                fill="none"
+                stroke="var(--ok)"
+                stroke-width="2"
+                stroke-dasharray="5 3"
+              />
+              <polygon id="svg-airflow-head" points="334,146 324,141 327,150" fill="var(--ok)" />
+
+              {/* Drainage Path 1: Bucket */}
+              <g id="svg-drain-bucket" opacity="0">
+                <rect x="112" y="182" width="30" height="14" rx="2" fill="#3B82F6" opacity="0.7" />
+                <text x="160" y="194" fill="var(--muted)" font-family="JetBrains Mono, monospace" font-size="9">INTERNAL BUCKET</text>
+              </g>
+
+              {/* Drainage Path 2: Gravity Hose to Floor Drain */}
+              <g id="svg-drain-gravity" opacity="0">
+                <path d="M 150 188 L 245 198 L 255 206" fill="none" stroke="#2563EB" stroke-width="2.5" />
+                <rect x="246" y="200" width="18" height="8" rx="1" fill="var(--ink-secondary)" />
+                <text x="268" y="196" fill="var(--muted)" font-family="JetBrains Mono, monospace" font-size="9">FLOOR DRAIN</text>
+              </g>
+
+              {/* Drainage Path 3: Built-In Pump Vertical Lift Line */}
+              <g id="svg-drain-pump" opacity="1">
+                <path d="M 150 184 L 166 184 L 166 74 L 404 74 L 404 54" fill="none" stroke="#2563EB" stroke-width="2.5" />
+                <rect x="392" y="38" width="28" height="16" rx="2" fill="var(--surface-alt)" stroke="var(--ink-secondary)" stroke-width="1.2" />
+                <text x="406" y="49" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="7.5">SINK</text>
+                <text x="172" y="92" fill="#2563EB" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">↑ PUMP LIFT</text>
+              </g>
+
+              {/* Cold-Coil Warning Pill inside SVG */}
+              <g id="svg-frost-badge" opacity="0">
+                <rect x="76" y="88" width="142" height="20" rx="4" fill="var(--warn)" />
+                <text x="147" y="101" text-anchor="middle" fill="#141413" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">LOW TEMP: DEFROST REQ</text>
+              </g>
+
+              {/* Right Instrument Panel inside SVG: RH Dial + DOE 2019 Pint Bar */}
+              <g transform="translate(468, 72)">
+                <rect x="0" y="0" width="154" height="136" rx="6" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+                <text x="77" y="18" text-anchor="middle" fill="var(--subtle)" font-family="JetBrains Mono, monospace" font-size="9">AMBIENT → TARGET RH</text>
+
+                {/* Semi-circle RH Gauge */}
+                <path d="M 27 84 A 50 50 0 0 1 127 84" fill="none" stroke="var(--border-strong)" stroke-width="7" stroke-linecap="round" />
+                <path d="M 27 84 A 50 50 0 0 1 77 34" fill="none" stroke="var(--ok)" stroke-width="7" stroke-linecap="round" />
+                <line id="svg-rh-needle" x1="77" y1="84" x2="108" y2="48" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" />
+                <circle cx="77" cy="84" r="4" fill="var(--ink)" />
+                <text id="svg-rh-label" x="77" y="101" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">70% → 45% RH</text>
+
+                {/* DOE Pint Capacity Bar */}
+                <text x="12" y="118" fill="var(--subtle)" font-family="JetBrains Mono, monospace" font-size="8.5">DOE 2019 LOAD</text>
+                <rect x="12" y="122" width="130" height="7" rx="3.5" fill="var(--surface-alt)" />
+                <rect id="svg-doe-bar" x="12" y="122" width="60" height="7" rx="3.5" fill="var(--accent)" />
+              </g>
+
+              {/* Dimension Readouts */}
+              <text id="svg-dim-label" x="240" y="226" text-anchor="middle" fill="var(--muted)" font-family="JetBrains Mono, monospace" font-size="10">
+                1,500 sq ft × 8.0 ft ceiling = 12,000 cu ft · 62°F ambient
+              </text>
+              <text id="svg-bar-label" x="545" y="226" text-anchor="middle" fill="var(--accent)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">
+                42 DOE pts/day
+              </text>
+            </svg>
+          </div>
+
+          {/* Action Toolbar: Copy Spec, Share Spec, Download 1200x630 PNG Card, Quick Link */}
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              id="ds-copy-spec-btn"
+              class="ui-btn-primary px-3.5 py-2 text-xs font-semibold cursor-pointer spring-press"
+            >
+              Copy Basement Sizing Spec
+            </button>
+            <button
+              type="button"
+              id="ds-share-spec-btn"
+              class="ui-btn-secondary px-3.5 py-2 text-xs font-semibold cursor-pointer spring-press"
+            >
+              Share Spec
+            </button>
+            <button
+              type="button"
+              id="ds-download-card-btn"
+              class="ui-btn-secondary px-3.5 py-2 text-xs font-semibold cursor-pointer spring-press"
+            >
+              Download 1200×630 Spec Card
+            </button>
+            <button
+              type="button"
+              id="ds-copy-link-btn"
+              class="ui-btn-secondary px-3 py-2 text-xs font-semibold cursor-pointer spring-press"
+            >
+              Copy Preset Link
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* Live Top-Matched Recommendation Panel */}
+    <section class="ui-card p-5 space-y-4" data-track-sec="matched_verdict">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3" style="border-color:var(--border)">
+        <div>
+          <div class="mono-label" style="color:var(--accent)">Live Matched Recommendation</div>
+          <h2 class="text-lg font-bold tracking-tight" style="color:var(--ink)" id="out-top-name">
+            {initialResult.topMatch.name}
+          </h2>
+        </div>
+        <div class="font-mono text-xs" style="color:var(--muted)">
+          Runner-up: <strong id="out-runner-name" style="color:var(--ink)">{initialResult.runnerUp.name}</strong>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <div class="md:col-span-8 space-y-2">
+          <p id="out-top-bestfor" class="font-serif-editorial text-sm sm:text-base leading-relaxed" style="color:var(--ink-secondary)">
+            {initialResult.topMatch.bestFor}
+          </p>
+          <div class="flex flex-wrap gap-2 font-mono text-[11px]" style="color:var(--muted)">
+            <span class="rounded px-2 py-0.5 border" style="background:var(--bg);border-color:var(--border)">
+              DOE: <strong id="out-top-doe" style="color:var(--ink)">{initialResult.topMatch.doePints} pts</strong>
+            </span>
+            <span class="rounded px-2 py-0.5 border" style="background:var(--bg);border-color:var(--border)">
+              IEF: <strong id="out-top-ief" style="color:var(--ink)">{initialResult.topMatch.ief} L/kWh</strong>
+            </span>
+            <span class="rounded px-2 py-0.5 border" style="background:var(--bg);border-color:var(--border)">
+              Min Temp: <strong id="out-top-temp" style="color:var(--ink)">{initialResult.topMatch.minTempF}°F</strong>
+            </span>
+            <span class="rounded px-2 py-0.5 border" style="background:var(--bg);border-color:var(--border)">
+              Noise: <strong id="out-top-noise" style="color:var(--ink)">{initialResult.topMatch.noiseDba} dBA</strong>
+            </span>
+            <span class="rounded px-2 py-0.5 border" style="background:var(--bg);border-color:var(--border)">
+              Pump Lift: <strong id="out-top-pump" style="color:var(--ink)">{initialResult.topMatch.pumpLiftFt > 0 ? `${initialResult.topMatch.pumpLiftFt} ft` : 'Gravity / Bucket'}</strong>
+            </span>
+          </div>
+          <p class="text-xs" style="color:var(--muted)">
+            <strong>When to skip:</strong> <span id="out-top-skip">{initialResult.topMatch.skipIf}</span>
+          </p>
+        </div>
+
+        <div class="md:col-span-4 flex flex-col gap-2">
+          <a
+            id="out-top-cta"
+            href={`/api/go?p=${initialResult.topMatch.affiliateSlug}`}
+            target="_blank"
+            rel="sponsored nofollow noopener"
+            class="ui-btn-accent block w-full text-center px-4 py-2.5 text-xs font-bold"
+          >
+            Check {initialResult.topMatch.shortName} on Amazon →
+          </a>
+          <a
+            href="/compare/"
+            class="ui-btn-secondary block w-full text-center px-4 py-2 text-xs font-semibold"
+          >
+            Open Full 10-Unit Matrix →
+          </a>
+        </div>
+      </div>
+      <p class="text-[11px]" style="color:var(--subtle)">
+        FTC Disclosure: Links via /api/go are Amazon Associates affiliate links (tag=fieldspec-20). We never hardcode live prices; check current retail availability above.
+      </p>
+    </section>
+
+    {/* 10-Model High-Density Comparison Ledger */}
+    <section class="space-y-3 embed-hide" data-track-sec="comparison_ledger">
+      <div class="flex flex-wrap items-end justify-between gap-2 border-b pb-2.5" style="border-color:var(--border)">
+        <div>
+          <div class="mono-label" style="color:var(--accent)">Canonical 2026 Hardware Ledger</div>
+          <h2 class="text-xl font-bold tracking-tight" style="color:var(--ink)">
+            10 Verified DOE 2019 Dehumidifiers Side-by-Side
+          </h2>
+        </div>
+        <a href="/compare/" class="mono-label underline" style="color:var(--accent)">
+          10 Head-to-Head Matchups →
+        </a>
+      </div>
+
+      <div class="overflow-x-auto ui-card">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b mono-label" style="border-color:var(--border);background:var(--surface-alt);color:var(--muted)">
+              <th class="py-2.5 px-3">Model</th>
+              <th class="py-2.5 px-2.5">DOE 19</th>
+              <th class="py-2.5 px-2.5">Old Equiv</th>
+              <th class="py-2.5 px-2.5">IEF</th>
+              <th class="py-2.5 px-2.5">Min °F</th>
+              <th class="py-2.5 px-2.5">Pump</th>
+              <th class="py-2.5 px-2.5">dBA</th>
+              <th class="py-2.5 px-3">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {DEHUMIDIFIERS.map((m) => (
+              <tr class="hover:opacity-95" style="background:var(--surface)">
+                <td class="py-2.5 px-3">
+                  <div class="font-semibold" style="color:var(--ink)">{m.name}</div>
+                  <div class="text-[11px]" style="color:var(--muted)">{m.unitClass} · {m.priceTier}</div>
+                </td>
+                <td class="py-2.5 px-2.5 font-mono font-bold" style="color:var(--accent)">{m.doePints} pt</td>
+                <td class="py-2.5 px-2.5 font-mono" style="color:var(--muted)">{m.legacyPints} pt</td>
+                <td class="py-2.5 px-2.5 font-mono" style="color:var(--ink)">{m.ief.toFixed(2)}</td>
+                <td class="py-2.5 px-2.5 font-mono" style={m.minTempF <= 40 ? 'color:var(--ok);font-weight:700' : 'color:var(--ink)'}>{m.minTempF}°F</td>
+                <td class="py-2.5 px-2.5 font-mono" style="color:var(--ink)">{m.pumpLiftFt > 0 ? `${m.pumpLiftFt} ft` : '—'}</td>
+                <td class="py-2.5 px-2.5 font-mono" style="color:var(--ink)">{m.noiseDba}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">
+                  <a
+                    href={`/api/go?p=${m.affiliateSlug}`}
+                    target="_blank"
+                    rel="sponsored nofollow noopener"
+                    class="font-semibold underline"
+                    style="color:var(--accent)"
+                  >
+                    Check →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {/* Programmatic Hub Links: Space Scenarios & Comparisons */}
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6 embed-hide" data-track-sec="programmatic_hubs">
+      <div class="space-y-3">
+        <div class="flex items-center justify-between border-b pb-2" style="border-color:var(--border)">
+          <h2 class="text-base font-bold" style="color:var(--ink)">Popular Space Sizing Proofs</h2>
+          <a href="/spaces/" class="mono-label underline" style="color:var(--accent)">All 12 →</a>
+        </div>
+        <div class="space-y-2">
+          {SPACE_SCENARIOS.slice(0, 6).map((sc) => (
+            <a
+              href={`/spaces/${sc.slug}/`}
+              class="ui-card-interactive block p-3 space-y-0.5"
+            >
+              <div class="text-xs font-bold" style="color:var(--ink)">{sc.title}</div>
+              <div class="font-mono text-[10px]" style="color:var(--muted)">
+                {sc.preset.sqft.toLocaleString()} ft² · {sc.preset.ceilingFt} ft ceiling · {sc.preset.tempF}°F · {sc.preset.drainage}
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between border-b pb-2" style="border-color:var(--border)">
+          <h2 class="text-base font-bold" style="color:var(--ink)">Head-to-Head Model Matchups</h2>
+          <a href="/compare/" class="mono-label underline" style="color:var(--accent)">All 10 →</a>
+        </div>
+        <div class="space-y-2">
+          {COMPARISON_PAIRS.slice(0, 6).map((cp) => (
+            <a
+              href={`/compare/${cp.slug}/`}
+              class="ui-card-interactive block p-3 space-y-0.5"
+            >
+              <div class="text-xs font-bold" style="color:var(--ink)">{cp.title}</div>
+              <p class="text-[11px] line-clamp-1" style="color:var(--muted)">{cp.winnerSummary}</p>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    {/* DOE 2019 & Psychrometric Standards + Pro Callout */}
+    <section class="ui-card p-5 space-y-4 embed-hide" data-track-sec="standards_methodology">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style="border-color:var(--border)">
+        <div>
+          <div class="mono-label" style="color:var(--accent)">Authoritative Citations &amp; Safety Scope</div>
+          <h2 class="text-lg font-bold tracking-tight" style="color:var(--ink)">
+            DOE 2019 &amp; Psychrometric Standards
+          </h2>
+        </div>
+        <span
+          class="font-mono text-[11px] px-2.5 py-1 rounded border"
+          style="background:var(--surface-alt);border-color:var(--border);color:var(--ink)"
+        >
+          DOE 2019 / AHAM Sizing Verified: Dec 2026 · Independent Editorial — Zero Brand Sponsorship
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="space-y-2">
+          <div class="mono-label text-[10px]" style="color:var(--subtle)">Primary Reference Standards</div>
+          <ul class="space-y-2 text-xs leading-relaxed" style="color:var(--ink-secondary)">
+            <li>
+              <a
+                href="https://www.energystar.gov/products/dehumidifiers"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold underline"
+                style="color:var(--accent)"
+              >
+                ENERGY STAR Dehumidifiers
+              </a>{' '}
+              — Official Integrated Energy Factor (IEF, L/kWh) and Most Efficient efficiency benchmarks.
+            </li>
+            <li>
+              <a
+                href="https://www.ecfr.gov/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold underline"
+                style="color:var(--accent)"
+              >
+                DOE 10 CFR 430 (2019 Test Procedure)
+              </a>{' '}
+              — Federal Appendix X1 65°F / 60% RH capacity test procedure replacing legacy 80°F ratings.
+            </li>
+            <li>
+              <a
+                href="https://www.epa.gov/mold"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold underline"
+                style="color:var(--accent)"
+              >
+                EPA Mold &amp; Moisture Control Guide
+              </a>{' '}
+              — Target 30%–50% indoor RH threshold to prevent basement mold growth.
+            </li>
+            <li>
+              <a
+                href="https://www.aham.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold underline"
+                style="color:var(--accent)"
+              >
+                AHAM DH-1 Standard
+              </a>{' '}
+              — Industry dehumidifier rating verification and performance test protocol.
+            </li>
+          </ul>
+        </div>
+
+        <div
+          class="rounded-lg border p-4 space-y-2"
+          style="background:var(--bg);border-color:var(--border);border-left:4px solid var(--warn)"
+        >
+          <div class="mono-label text-[10px] font-bold" style="color:var(--warn)">Pro Escalation Limits</div>
+          <h3 class="text-sm font-bold" style="color:var(--ink)">When to Call a Waterproofing / HVAC Pro</h3>
+          <ul class="list-disc pl-4 space-y-1.5 text-xs leading-relaxed" style="color:var(--ink-secondary)">
+            <li><strong>Standing water seepage:</strong> Dehumidifiers only remove airborne vapor — resolve active wall leaks, exterior grading, or sump drainage first.</li>
+            <li><strong>Ambient temp &lt;55°F compressor frosting:</strong> Standard residential portables ice over rapidly below 55°F; consult an HVAC pro for 33°F hot-gas defrost or rotary desiccant systems.</li>
+            <li><strong>Crawlspace encapsulation vapor barrier:</strong> Unsealed dirt crawlspaces pull continuous ground moisture; install a sealed 12–20 mil vapor barrier before sizing equipment.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {/* Embed Widget + Affiliate Showcase */}
+    <div class="space-y-6 embed-hide">
+      <EmbedWidgetSnippets embedPath="/" height={640} />
+      <AffiliateShowcase
+        heading="Top Verified 2026 Dehumidifiers & Hygrometers"
+        subheading="Routed via /api/go with Amazon Associates disclosure. Compare DOE 2019 pints, pump lift, and low-temperature defrost ratings."
+        sourceTag="home_terminal"
+      />
+    </div>
+  </div>
+
+  {/* Pass canonical dataset to client script cleanly */}
+  <script id="ds-models-json" type="application/json" set:html={JSON.stringify(DEHUMIDIFIERS)} />
+
+  <script>
+    import { safeCopyText } from '../lib/checkout-client';
+    import {
+      calculateDehumidifierSizing,
+      DAMPNESS_META,
+      type DampnessLevel,
+      type DrainageMode,
+      type SizingResult,
+    } from '../data/dehumidifiers';
+
+    const sqftEl = document.getElementById('ds-sqft') as HTMLInputElement | null;
+    const ceilingEl = document.getElementById('ds-ceiling') as HTMLInputElement | null;
+    const tempEl = document.getElementById('ds-temp') as HTMLInputElement | null;
+    const dampEl = document.getElementById('ds-dampness') as HTMLSelectElement | null;
+    const kwhEl = document.getElementById('ds-kwh') as HTMLInputElement | null;
+    const drainBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-drain-opt]'));
+
+    let currentDrain: DrainageMode = 'pump';
+    let lastResult: SizingResult | null = null;
+    let previewTracked = false;
+
+    function markLivePreviewOnce() {
+      if (previewTracked) return;
+      previewTracked = true;
+      try {
+        fetch('/api/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event: 'preview', page: '/' }),
+        }).catch(() => {});
+      } catch {}
+    }
+
+    function setDrainUI(mode: DrainageMode) {
+      currentDrain = mode;
+      drainBtns.forEach((btn) => {
+        const active = btn.getAttribute('data-drain-opt') === mode;
+        btn.style.background = active ? 'var(--ink)' : 'var(--bg)';
+        btn.style.color = active ? 'var(--bg)' : 'var(--ink)';
+        btn.style.borderColor = active ? 'var(--ink)' : 'var(--border)';
+      });
+    }
+
+    function applyUrlParams() {
+      const p = new URLSearchParams(location.search);
+      if (sqftEl && p.get('sqft')) sqftEl.value = p.get('sqft')!;
+      if (ceilingEl && p.get('ceiling')) ceilingEl.value = p.get('ceiling')!;
+      if (tempEl && p.get('temp')) tempEl.value = p.get('temp')!;
+      const rawDamp = (p.get('damp') || '').toLowerCase().trim();
+      const normalizedDamp =
+        rawDamp === 'very-damp' || rawDamp === 'very_damp' ? 'very' : rawDamp;
+      if (dampEl && normalizedDamp && normalizedDamp in DAMPNESS_META) {
+        dampEl.value = normalizedDamp;
+      }
+      if (kwhEl && p.get('kwh')) kwhEl.value = p.get('kwh')!;
+      const d = p.get('drain');
+      if (d === 'bucket' || d === 'gravity' || d === 'pump') setDrainUI(d);
+    }
+
+    function updateSvg(res: SizingResult) {
+      const { sqft, ceilingFt, dampness, tempF, drainage } = res.input;
+
+      // 1. Physically scale basement room width (210..380) & height (94..148)
+      const widthRatio = (sqft - 300) / (4500 - 300);
+      const heightRatio = (ceilingFt - 7) / (12 - 7);
+      const roomW = Math.round(220 + widthRatio * 165);
+      const roomH = Math.round(98 + heightRatio * 48);
+      const roomY = 208 - roomH;
+
+      const wall = document.getElementById('svg-room-wall');
+      const interior = document.getElementById('svg-room-interior');
+      if (wall) {
+        wall.setAttribute('width', String(roomW));
+        wall.setAttribute('height', String(roomH));
+        wall.setAttribute('y', String(roomY));
+      }
+      if (interior) {
+        interior.setAttribute('width', String(roomW - 16));
+        interior.setAttribute('height', String(roomH - 16));
+        interior.setAttribute('y', String(roomY + 8));
+      }
+
+      // 2. Moisture vapor density contours
+      const vaporGroup = document.getElementById('svg-vapor-group');
+      const vapor4 = document.getElementById('svg-vapor-4');
+      const dampOpacity: Record<DampnessLevel, string> = {
+        moderate: '0.32',
+        very: '0.62',
+        wet: '0.85',
+        extreme: '1',
+      };
+      if (vaporGroup) vaporGroup.setAttribute('opacity', dampOpacity[dampness]);
+      if (vapor4) vapor4.setAttribute('opacity', dampness === 'wet' || dampness === 'extreme' ? '0.9' : '0');
+
+      // 3. Condensate drain path visibility
+      const gBucket = document.getElementById('svg-drain-bucket');
+      const gGravity = document.getElementById('svg-drain-gravity');
+      const gPump = document.getElementById('svg-drain-pump');
+      const statusPill = document.getElementById('svg-status-pill');
+      if (gBucket) gBucket.setAttribute('opacity', drainage === 'bucket' ? '1' : '0');
+      if (gGravity) gGravity.setAttribute('opacity', drainage === 'gravity' ? '1' : '0');
+      if (gPump) gPump.setAttribute('opacity', drainage === 'pump' ? '1' : '0');
+      if (statusPill) {
+        statusPill.textContent =
+          drainage === 'pump'
+            ? 'Pump Lift Discharge (Up to 16–19.6 ft)'
+            : drainage === 'gravity'
+            ? 'Continuous Gravity Hose to Floor Drain'
+            : 'Manual Internal Bucket Collection';
+      }
+
+      // 4. Cold-coil frost badge
+      const frostBadge = document.getElementById('svg-frost-badge');
+      if (frostBadge) frostBadge.setAttribute('opacity', res.lowTempWarning ? '1' : '0');
+
+      // 5. RH Gauge Needle angle based on ambient RH midpoint (60..90%)
+      const rhMid = DAMPNESS_META[dampness].rhMid;
+      // Map 30%..100% RH across -180deg..0deg semicircle
+      const deg = -180 + ((rhMid - 30) / 70) * 180;
+      const rad = (deg * Math.PI) / 180;
+      const nx = 77 + Math.cos(rad) * 40;
+      const ny = 84 + Math.sin(rad) * 40;
+      const needle = document.getElementById('svg-rh-needle');
+      if (needle) {
+        needle.setAttribute('x2', nx.toFixed(1));
+        needle.setAttribute('y2', ny.toFixed(1));
+      }
+      const rhLabel = document.getElementById('svg-rh-label');
+      if (rhLabel) rhLabel.textContent = `${rhMid}% → 45% RH`;
+
+      // 6. DOE 2019 Pint/Day bar width (max 130px)
+      const doeBar = document.getElementById('svg-doe-bar');
+      const barW = Math.min(130, Math.max(16, Math.round((res.recommendedDoePints / 110) * 130)));
+      if (doeBar) doeBar.setAttribute('width', String(barW));
+
+      const dimLabel = document.getElementById('svg-dim-label');
+      if (dimLabel) {
+        dimLabel.textContent = `${sqft.toLocaleString()} sq ft × ${ceilingFt.toFixed(1)} ft ceiling = ${res.volumeCuFt.toLocaleString()} cu ft · ${tempF}°F`;
+      }
+      const barLabel = document.getElementById('svg-bar-label');
+      if (barLabel) barLabel.textContent = `${res.recommendedDoePints} DOE pts/day`;
+    }
+
+    function render(isUserAction = false) {
+      if (isUserAction) markLivePreviewOnce();
+
+      const res = calculateDehumidifierSizing({
+        sqft: Number(sqftEl?.value || 1500),
+        ceilingFt: Number(ceilingEl?.value || 8),
+        tempF: Number(tempEl?.value || 62),
+        dampness: (dampEl?.value || 'very') as DampnessLevel,
+        drainage: currentDrain,
+        kwhRate: Number(kwhEl?.value || 0.17),
+      });
+      lastResult = res;
+
+      const setText = (id: string, val: string) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setText('ds-sqft-val', res.input.sqft.toLocaleString());
+      setText('ds-ceiling-val', res.input.ceilingFt.toFixed(1));
+      setText('ds-temp-val', String(res.input.tempF));
+      setText('ds-kwh-val', res.input.kwhRate.toFixed(2));
+      setText('ds-damp-symptom', DAMPNESS_META[res.input.dampness].symptom);
+
+      setText('out-doe-pints', String(res.recommendedDoePints));
+      setText('out-legacy-pints', String(res.legacyPre2019Pints));
+      setText('out-volume', res.volumeCuFt.toLocaleString());
+      setText('out-cost', res.estimatedMonthlyCostUsd.toFixed(0));
+
+      // Cold-temp alert
+      const coldAlert = document.getElementById('ds-cold-alert');
+      if (coldAlert) {
+        coldAlert.classList.toggle('hidden', !res.lowTempWarning);
+        if (res.lowTempWarning) {
+          setText('ds-cold-mult', res.coldDerateMultiplier.toFixed(2));
+          setText(
+            'ds-cold-msg',
+            res.desiccantAdvisory
+              ? `At ${res.input.tempF}°F, standard compressors frost heavily. Specify a 33°F hot-gas defrost crawlspace unit (AlorAir HD55 / SLGR 850X) or rotary desiccant unit.`
+              : `Below 60°F (${res.input.tempF}°F), residential portables cycle into frost-off defrost and lose 20–35% capacity. Specify a 33°F hot-gas defrost unit.`,
+          );
+        }
+      }
+
+      // Top match panel
+      setText('out-top-name', res.topMatch.name);
+      setText('out-runner-name', res.runnerUp.name);
+      setText('out-top-bestfor', res.topMatch.bestFor);
+      setText('out-top-doe', `${res.topMatch.doePints} pts`);
+      setText('out-top-ief', `${res.topMatch.ief.toFixed(2)} L/kWh`);
+      setText('out-top-temp', `${res.topMatch.minTempF}°F`);
+      setText('out-top-noise', `${res.topMatch.noiseDba} dBA`);
+      setText(
+        'out-top-pump',
+        res.topMatch.pumpLiftFt > 0 ? `${res.topMatch.pumpLiftFt} ft` : 'Gravity / Bucket',
+      );
+      setText('out-top-skip', res.topMatch.skipIf);
+
+      const cta = document.getElementById('out-top-cta') as HTMLAnchorElement | null;
+      if (cta) {
+        cta.href = `/api/go?p=${encodeURIComponent(res.topMatch.affiliateSlug)}`;
+        cta.textContent = `Check ${res.topMatch.shortName} on Amazon →`;
+      }
+
+      updateSvg(res);
+    }
+
+    function buildSpecText(res: SizingResult): string {
+      return [
+        `DehumidSizer DOE 2019 Sizing Spec (dehumidsizer.com)`,
+        `----------------------------------------------------`,
+        `Space: ${res.input.sqft.toLocaleString()} sq ft × ${res.input.ceilingFt} ft ceiling (${res.volumeCuFt.toLocaleString()} cu ft)`,
+        `Condition: ${DAMPNESS_META[res.input.dampness].label} at ${res.input.tempF}°F`,
+        `Drainage: ${res.input.drainage.toUpperCase()} | Power Rate: $${res.input.kwhRate.toFixed(2)}/kWh`,
+        `Recommended DOE 2019 Rating: ${res.recommendedDoePints} pints/day (Pre-2019 Equiv: ${res.legacyPre2019Pints} pts)`,
+        res.lowTempWarning ? `Cold-Temp Derating: ${res.coldDerateMultiplier}x (Hot-gas defrost required below 60°F)` : `Cold-Temp Derating: None (standard compressor range)`,
+        `Top Match: ${res.topMatch.name} (${res.topMatch.doePints} DOE pts, ${res.topMatch.ief} L/kWh, ${res.topMatch.noiseDba} dBA)`,
+        `Est. Monthly Cost: ~$${res.estimatedMonthlyCostUsd.toFixed(2)}/mo (~${res.estimatedMonthlyKwh} kWh @ ${res.estimatedDailyHours} hrs/day)`,
+        `Preset URL: https://dehumidsizer.com/?sqft=${res.input.sqft}&ceiling=${res.input.ceilingFt}&damp=${res.input.dampness}&temp=${res.input.tempF}&drain=${res.input.drainage}`,
+      ].join('\n');
+    }
+
+    function downloadShareCard(res: SizingResult) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 630;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Warm ivory Anthropic editorial card
+      ctx.fillStyle = '#FAF9F5';
+      ctx.fillRect(0, 0, 1200, 630);
+
+      // Left terracotta bar
+      ctx.fillStyle = '#C15F3C';
+      ctx.fillRect(0, 0, 18, 630);
+
+      // Header mono label
+      ctx.fillStyle = '#C15F3C';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText('DEHUMIDSIZER.COM · DOE 2019 BASEMENT SIZING SPEC', 64, 72);
+
+      // Headline
+      ctx.fillStyle = '#141413';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.fillText(`${res.recommendedDoePints} DOE Pints/Day Recommended`, 64, 145);
+
+      ctx.fillStyle = '#5E5D59';
+      ctx.font = '26px Georgia, serif';
+      ctx.fillText(
+        `${res.input.sqft.toLocaleString()} sq ft × ${res.input.ceilingFt} ft ceiling (${res.volumeCuFt.toLocaleString()} cu ft) · ${res.input.tempF}°F · ${DAMPNESS_META[res.input.dampness].shortLabel}`,
+        64,
+        195,
+      );
+
+      // Hairline divider
+      ctx.strokeStyle = '#DEDCD1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(64, 228);
+      ctx.lineTo(1136, 228);
+      ctx.stroke();
+
+      // 3 Stat Boxes
+      const boxes = [
+        { k: 'PRE-2019 EQUIV', v: `${res.legacyPre2019Pints} Pints` },
+        { k: 'EST. MONTHLY COST', v: `$${res.estimatedMonthlyCostUsd.toFixed(0)}/mo` },
+        { k: 'DRAINAGE MODE', v: res.input.drainage.toUpperCase() },
+      ];
+      boxes.forEach((b, i) => {
+        const bx = 64 + i * 365;
+        ctx.fillStyle = '#F5F4ED';
+        ctx.fillRect(bx, 258, 340, 124);
+        ctx.strokeStyle = '#DEDCD1';
+        ctx.strokeRect(bx, 258, 340, 124);
+        ctx.fillStyle = '#787770';
+        ctx.font = 'bold 16px monospace';
+        ctx.fillText(b.k, bx + 24, 298);
+        ctx.fillStyle = '#141413';
+        ctx.font = 'bold 38px monospace';
+        ctx.fillText(b.v, bx + 24, 352);
+      });
+
+      // Top Match Strip
+      ctx.fillStyle = '#141413';
+      ctx.fillRect(64, 418, 1072, 142);
+      ctx.fillStyle = '#DE7350';
+      ctx.font = 'bold 16px monospace';
+      ctx.fillText('TOP VERIFIED 2026 MATCH', 96, 456);
+      ctx.fillStyle = '#FAF9F5';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(res.topMatch.name, 96, 502);
+      ctx.fillStyle = '#B0AEA5';
+      ctx.font = '20px monospace';
+      ctx.fillText(
+        `${res.topMatch.doePints} DOE pts · ${res.topMatch.ief} L/kWh IEF · ${res.topMatch.minTempF}°F min · ${res.topMatch.noiseDba} dBA`,
+        96,
+        538,
+      );
+
+      const a = document.createElement('a');
+      a.download = `dehumidsizer-${res.input.sqft}sqft-${res.recommendedDoePints}pt.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    }
+
+    [sqftEl, ceilingEl, tempEl, dampEl, kwhEl].forEach((el) => {
+      el?.addEventListener('input', () => render(true));
+      el?.addEventListener('change', () => render(true));
+    });
+
+    drainBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = (btn.getAttribute('data-drain-opt') || 'pump') as DrainageMode;
+        setDrainUI(mode);
+        render(true);
+      });
+    });
+
+    document.getElementById('ds-reset-btn')?.addEventListener('click', () => {
+      if (sqftEl) sqftEl.value = '1500';
+      if (ceilingEl) ceilingEl.value = '8';
+      if (tempEl) tempEl.value = '62';
+      if (dampEl) dampEl.value = 'very';
+      if (kwhEl) kwhEl.value = '0.17';
+      setDrainUI('pump');
+      render(true);
+    });
+
+    document.getElementById('ds-copy-spec-btn')?.addEventListener('click', async (ev) => {
+      if (!lastResult) return;
+      const btn = ev.currentTarget as HTMLButtonElement;
+      const ok = await safeCopyText(buildSpecText(lastResult));
+      if (ok) {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Spec Copied';
+        setTimeout(() => {
+          btn.textContent = orig;
+        }, 2000);
+      }
+    });
+
+    document.getElementById('ds-share-spec-btn')?.addEventListener('click', async (ev) => {
+      if (!lastResult) return;
+      const btn = ev.currentTarget as HTMLButtonElement;
+      const shareUrl = `${location.origin}/?sqft=${lastResult.input.sqft}&ceiling=${lastResult.input.ceilingFt}&damp=${lastResult.input.dampness}&temp=${lastResult.input.tempF}&drain=${lastResult.input.drainage}`;
+      const shareTitle = `DehumidSizer: ${lastResult.recommendedDoePints} DOE Pints/Day (${lastResult.input.sqft.toLocaleString()} sq ft)`;
+      const shareText = `${lastResult.recommendedDoePints} DOE 2019 pints/day recommended for ${lastResult.input.sqft.toLocaleString()} sq ft at ${lastResult.input.tempF}°F. Top match: ${lastResult.topMatch.name}.`;
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+          return;
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+      }
+      const ok = await safeCopyText(`${shareTitle}\n${shareText}\n${shareUrl}`);
+      if (ok) {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Shared to Clipboard';
+        setTimeout(() => {
+          btn.textContent = orig;
+        }, 2000);
+      }
+    });
+
+    document.getElementById('ds-copy-link-btn')?.addEventListener('click', async (ev) => {
+      if (!lastResult) return;
+      const btn = ev.currentTarget as HTMLButtonElement;
+      const url = `${location.origin}/?sqft=${lastResult.input.sqft}&ceiling=${lastResult.input.ceilingFt}&damp=${lastResult.input.dampness}&temp=${lastResult.input.tempF}&drain=${lastResult.input.drainage}`;
+      const ok = await safeCopyText(url);
+      if (ok) {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Link Copied';
+        setTimeout(() => {
+          btn.textContent = orig;
+        }, 2000);
+      }
+    });
+
+    document.getElementById('ds-download-card-btn')?.addEventListener('click', () => {
+      if (lastResult) downloadShareCard(lastResult);
+    });
+
+    applyUrlParams();
+    render(false);
+  </script>
+</BaseLayout>

@@ -1,0 +1,64 @@
+---
+import { SITE } from '../config/site';
+
+interface Props {
+  embedPath?: string;
+  height?: number;
+  label?: string;
+}
+
+const {
+  embedPath = '/',
+  height = 620,
+  label = `Embed this free ${SITE.name} DOE 2019 calculator on your site`,
+} = Astro.props;
+
+const cleanPath = embedPath.startsWith('/') ? embedPath : `/${embedPath}`;
+const embedUrlObj = new URL(cleanPath, SITE.url);
+embedUrlObj.searchParams.set('embed', '1');
+const iframeSrc = embedUrlObj.toString();
+const snippet = `<iframe src="${iframeSrc}" width="100%" height="${height}" style="border:1px solid #DEDCD1;border-radius:10px;" loading="lazy" title="${SITE.name} DOE 2019 Calculator"></iframe>\n<p style="font-size:12px;margin-top:6px;">Powered by <a href="${SITE.url}/?r=emb1" target="_blank" rel="noopener">${SITE.name}</a></p>`;
+---
+
+<details class="no-print ui-card p-4 text-xs" data-track-sec="embed_widget">
+  <summary class="cursor-pointer font-bold flex items-center justify-between gap-2 select-none" style="color:var(--ink)">
+    <span>&lt;/&gt; {label}</span>
+    <span class="mono-label" style="color:var(--accent)">Free Iframe Widget</span>
+  </summary>
+  <div class="mt-3 space-y-2.5">
+    <p style="color:var(--muted)">
+      Paste this HTML into WordPress, Webflow, Shopify, or Notion to embed the live DOE 2019 dehumidifier sizer with zero watermarks:
+    </p>
+    <pre
+      id="ds-embed-code-pre"
+      class="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed border"
+      style="background:var(--surface-alt);border-color:var(--border);border-radius:var(--radius);color:var(--ink)"
+    >{snippet}</pre>
+    <button
+      type="button"
+      id="ds-copy-embed-btn"
+      data-ui-copy-embed={snippet}
+      class="ui-btn-primary px-3.5 py-1.5 text-xs font-bold cursor-pointer"
+    >
+      Copy Embed Code
+    </button>
+  </div>
+</details>
+
+<script>
+  import { safeCopyText } from '../lib/checkout-client';
+
+  document.querySelectorAll<HTMLButtonElement>('[data-ui-copy-embed]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const code = btn.getAttribute('data-ui-copy-embed') || '';
+      const ok = await safeCopyText(code);
+      if (ok) {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied Embed HTML';
+        setTimeout(() => {
+          btn.textContent = orig;
+        }, 2200);
+      }
+    });
+  });
+</script>

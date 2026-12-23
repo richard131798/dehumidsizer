@@ -1,0 +1,304 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import {
+  COMPARISON_PAIRS,
+  getModelById,
+  buildPresetQuery,
+  type ComparisonPair,
+} from '../../data/dehumidifiers';
+
+export function getStaticPaths() {
+  return COMPARISON_PAIRS.map((pair) => ({
+    params: { slug: pair.slug },
+    props: { pair },
+  }));
+}
+
+interface Props {
+  pair: ComparisonPair;
+}
+
+const { pair } = Astro.props;
+const modelA = getModelById(pair.modelAId)!;
+const modelB = getModelById(pair.modelBId)!;
+const winner = pair.winnerId === modelA.id ? modelA : modelB;
+const runner = pair.winnerId === modelA.id ? modelB : modelA;
+const presetUrl = buildPresetQuery(pair.presetLink);
+
+// Monthly cost comparison assuming 12 hrs/day at $0.17/kWh
+const monthlyCostA = Math.round(((modelA.watts / 1000) * 12 * 30) * 0.17);
+const monthlyCostB = Math.round(((modelB.watts / 1000) * 12 * 30) * 0.17);
+
+const relatedPairs = COMPARISON_PAIRS.filter((p) => p.slug !== pair.slug).slice(0, 4);
+
+const compareFaqs = [
+  {
+    q: `Which is better: ${modelA.name} or ${modelB.name}?`,
+    a: `${winner.name} wins this head-to-head matchup. ${pair.winnerSummary}`,
+  },
+  {
+    q: `How much do ${modelA.shortName} and ${modelB.shortName} cost to run per month?`,
+    a: `At 12 hours/day and $0.17/kWh, the ${modelA.name} (${modelA.watts}W, ${modelA.ief.toFixed(2)} L/kWh IEF) costs roughly $${monthlyCostA}/month, while the ${modelB.name} (${modelB.watts}W, ${modelB.ief.toFixed(2)} L/kWh IEF) costs roughly $${monthlyCostB}/month.`,
+  },
+  {
+    q: `Can ${modelA.shortName} or ${modelB.shortName} run in a cold basement below 60°F?`,
+    a: `${modelA.name} is rated down to ${modelA.minTempF}°F (${modelA.defrostType}) and ${modelB.name} is rated down to ${modelB.minTempF}°F (${modelB.defrostType}). Below 60°F, standard residential coils frost and lose 20–35% capacity unless equipped with hot-gas bypass or SLGR microchannel defrost.`,
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Compare', item: `${SITE.url}/compare/` },
+      { '@type': 'ListItem', position: 3, name: pair.title, item: `${SITE.url}/compare/${pair.slug}/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: pair.h1,
+    description: pair.metaDescription,
+    author: { '@type': 'Organization', name: SITE.name },
+    publisher: { '@type': 'Organization', name: SITE.name },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: compareFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={pair.title}
+  description={pair.metaDescription}
+  jsonLd={jsonLd}
+>
+  <article class="mx-auto max-w-4xl px-4 py-8 sm:px-8 space-y-8">
+    {/* Breadcrumb & H1 */}
+    <header class="space-y-2 border-b pb-5" style="border-color:var(--border)" data-track-sec="compare_detail_hero">
+      <nav aria-label="Breadcrumb" class="mono-label flex flex-wrap items-center gap-1.5" style="color:var(--subtle)">
+        <a href="/" class="hover:underline">Terminal</a>
+        <span>/</span>
+        <a href="/compare/" class="hover:underline">Compare</a>
+        <span>/</span>
+        <span style="color:var(--accent)">{modelA.shortName} vs {modelB.shortName}</span>
+      </nav>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight" style="color:var(--ink)">
+        {pair.h1}
+      </h1>
+    </header>
+
+    {/* Answer-First Verdict Box Above the Fold */}
+    <section
+      class="ui-card p-5 space-y-4"
+      style="border-left:4px solid var(--accent)"
+      data-track-sec="answer_first_verdict"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="mono-label font-bold" style="color:var(--accent)">
+          Answer-First Winner: {winner.name}
+        </span>
+        <span class="mono-label" style="color:var(--muted)">
+          DOE 2019 Verified Specs
+        </span>
+      </div>
+      <p class="font-serif-editorial text-base leading-relaxed" style="color:var(--ink)">
+        {pair.winnerSummary}
+      </p>
+      <div class="flex flex-wrap gap-2.5 pt-1">
+        <a
+          href={`/api/go?p=${winner.affiliateSlug}`}
+          target="_blank"
+          rel="sponsored nofollow noopener"
+          class="ui-btn-accent px-4 py-2 text-xs font-bold"
+        >
+          Check {winner.shortName} on Amazon →
+        </a>
+        <a
+          href={`/api/go?p=${runner.affiliateSlug}`}
+          target="_blank"
+          rel="sponsored nofollow noopener"
+          class="ui-btn-secondary px-4 py-2 text-xs font-semibold"
+        >
+          Check {runner.shortName} on Amazon →
+        </a>
+        <a
+          href={presetUrl}
+          class="ui-btn-secondary px-4 py-2 text-xs font-semibold"
+        >
+          Load in Sizing Terminal →
+        </a>
+      </div>
+      <p class="text-[11px]" style="color:var(--subtle)">
+        FTC Disclosure: Amazon links routed through /api/go (tag=fieldspec-20) may earn a commission at zero extra cost to you.
+      </p>
+    </section>
+
+    {/* Side-by-Side Verified Specification Matrix */}
+    <section class="space-y-3" data-track-sec="spec_matrix">
+      <h2 class="text-lg font-bold tracking-tight" style="color:var(--ink)">
+        Verified 2026 Specification Delta
+      </h2>
+      <div class="overflow-x-auto ui-card">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b mono-label" style="border-color:var(--border);background:var(--surface-alt);color:var(--muted)">
+              <th class="py-2.5 px-3">Metric</th>
+              <th class="py-2.5 px-3">{modelA.name}</th>
+              <th class="py-2.5 px-3">{modelB.name}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            <tr>
+              <td class="py-2.5 px-3 font-semibold" style="color:var(--muted)">2019 DOE Capacity (65°F/60%)</td>
+              <td class="py-2.5 px-3 font-mono font-bold" style="color:var(--accent)">{modelA.doePints} pints/day</td>
+              <td class="py-2.5 px-3 font-mono font-bold" style="color:var(--accent)">{modelB.doePints} pints/day</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold" style="color:var(--muted)">Pre-2019 Legacy Equivalent</td>
+              <td class="py-2.5 px-3 font-mono">{modelA.legacyPints} pints/day</td>
+              <td class="py-2.5 px-3 font-mono">{modelB.legacyPints} pints/day</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold" style="color:var(--muted)">Energy Star IEF (Efficiency)</td>
+              <td class="py-2.5 px-3 font-mono font-semibold">{modelA.ief.toFixed(2)} L/kWh</td>
+              <td class="py-2.5 px-3 font-mono font-semibold">{modelB.ief.toFixed(2)} L/kWh</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold" style="color:var(--muted)">Min Operating Temp / Defrost</td>
+              <td class="py-2.5 px-3 font-mono">{modelA.minTempF}°F ({modelA.defrostType})</td>
+              <td class="py-2.5 px-3 font-mono">{modelB.minTempF}°F ({modelB.defrostType})</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold" style="color:var(--muted)">Built-In Condensate Pump</td>
+              <td class="py-2.5 px-3 font-mono">{modelA.pumpLiftFt > 0 ? `${modelA.pumpLiftFt} ft vertical lift` : 'No (gravity/bucket)'}</td>
+              <td class="py-2.5 px-3 font-mono">{modelB.pumpLiftFt > 0 ? `${modelB.pumpLiftFt} ft vertical lift` : 'No (gravity/bucket)'}</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold" style="color:var(--muted)">Acoustic Rating (Noise)</td>
+              <td class="py-2.5 px-3 font-mono">{modelA.noiseDba} dBA</td>
+              <td class="py-2.5 px-3 font-mono">{modelB.noiseDba} dBA</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold" style="color:var(--muted)">Power Draw & Est. 12h/d Cost</td>
+              <td class="py-2.5 px-3 font-mono">{modelA.watts}W (~${monthlyCostA}/mo @ $0.17)</td>
+              <td class="py-2.5 px-3 font-mono">{modelB.watts}W (~${monthlyCostB}/mo @ $0.17)</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold" style="color:var(--muted)">Internal Tank / Airflow</td>
+              <td class="py-2.5 px-3 font-mono">{modelA.bucketPints > 0 ? `${modelA.bucketPints} pt tank` : 'Drain-only'} · {modelA.airflowCfm} CFM</td>
+              <td class="py-2.5 px-3 font-mono">{modelB.bucketPints > 0 ? `${modelB.bucketPints} pt tank` : 'Drain-only'} · {modelB.airflowCfm} CFM</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold" style="color:var(--muted)">MSRP Tier & Warranty</td>
+              <td class="py-2.5 px-3 font-mono">{modelA.priceTier} · {modelA.warrantyYears}-yr</td>
+              <td class="py-2.5 px-3 font-mono">{modelB.priceTier} · {modelB.warrantyYears}-yr</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {/* Engineering Breakdown */}
+    <section class="space-y-4" data-track-sec="engineering_deep_dive">
+      <h2 class="text-lg font-bold tracking-tight" style="color:var(--ink)">
+        Psychrometric & Ownership Analysis
+      </h2>
+      <div class="space-y-3 font-serif-editorial text-[15px] leading-relaxed" style="color:var(--ink-secondary)">
+        {pair.deepDive.map((para) => (
+          <p>{para}</p>
+        ))}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+        <div class="ui-card p-4 space-y-2">
+          <div class="mono-label" style="color:var(--accent)">Best Fit: {modelA.shortName}</div>
+          <p class="text-xs leading-relaxed" style="color:var(--ink)">{modelA.bestFor}</p>
+          <p class="text-xs" style="color:var(--muted)"><strong>Standout:</strong> {modelA.standoutFeature}</p>
+        </div>
+        <div class="ui-card p-4 space-y-2">
+          <div class="mono-label" style="color:var(--accent)">Best Fit: {modelB.shortName}</div>
+          <p class="text-xs leading-relaxed" style="color:var(--ink)">{modelB.bestFor}</p>
+          <p class="text-xs" style="color:var(--muted)"><strong>Standout:</strong> {modelB.standoutFeature}</p>
+        </div>
+      </div>
+    </section>
+
+    {/* Who Should Skip / When to Walk Away */}
+    <section
+      class="ui-card p-5 space-y-3"
+      style="background:var(--surface-alt)"
+      data-track-sec="who_should_skip"
+    >
+      <div class="mono-label font-bold" style="color:var(--warn)">Who Should Skip / When to Walk Away</div>
+      <h2 class="text-base font-bold" style="color:var(--ink)">
+        When Neither {modelA.shortName} Nor {modelB.shortName} Is Right
+      </h2>
+      <ul class="list-disc pl-5 space-y-2 text-xs leading-relaxed" style="color:var(--ink-secondary)">
+        {pair.whoShouldSkipBoth.map((item) => (
+          <li>{item}</li>
+        ))}
+        <li><strong>Skip {modelA.shortName} if:</strong> {modelA.skipIf}</li>
+        <li><strong>Skip {modelB.shortName} if:</strong> {modelB.skipIf}</li>
+      </ul>
+    </section>
+
+    {/* Matchup FAQ */}
+    <section class="space-y-3" data-track-sec="compare_faq">
+      <h2 class="text-base font-bold" style="color:var(--ink)">Quick Matchup FAQ</h2>
+      <div class="divide-y border-t border-b" style="border-color:var(--border)">
+        {compareFaqs.map((f) => (
+          <div class="py-3 space-y-1">
+            <h3 class="text-xs sm:text-sm font-bold" style="color:var(--ink)">{f.q}</h3>
+            <p class="text-xs leading-relaxed" style="color:var(--muted)">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    {/* Related Comparisons */}
+    <section class="space-y-3 border-t pt-6 pb-16 md:pb-0" style="border-color:var(--border)">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold" style="color:var(--ink)">Related Head-to-Head Matchups</h2>
+        <a href="/compare/" class="mono-label underline" style="color:var(--accent)">All 10 →</a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {relatedPairs.map((rp) => (
+          <a href={`/compare/${rp.slug}/`} class="ui-card-interactive p-3.5 space-y-1">
+            <div class="text-xs font-bold" style="color:var(--ink)">{rp.title}</div>
+            <p class="text-[11px] line-clamp-2" style="color:var(--muted)">{rp.winnerSummary}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  </article>
+
+  {/* Mobile-only Sticky Bottom Winner CTA Bar */}
+  <div
+    class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-lg"
+    style="background:var(--rail-bg);border-color:var(--border)"
+    data-track-sec="mobile_sticky_winner_cta"
+  >
+    <div class="min-w-0">
+      <div class="mono-label text-[10px]" style="color:var(--accent)">Winner Pick</div>
+      <div class="text-xs font-bold truncate" style="color:var(--ink)">{winner.shortName} ({winner.doePints} DOE pts)</div>
+    </div>
+    <a
+      href={`/api/go?p=${winner.affiliateSlug}`}
+      target="_blank"
+      rel="sponsored nofollow noopener"
+      class="ui-btn-accent shrink-0 px-3.5 py-2 text-xs font-bold"
+    >
+      Check Amazon →
+    </a>
+  </div>
+</BaseLayout>

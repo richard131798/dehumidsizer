@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const aboutLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `About ${SITE.name}`,
+  url: `${SITE.url}/about/`,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/og-cover.png`,
+    email: SITE.email,
+    description: SITE.description,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'About', item: `${SITE.url}/about/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="About DehumidSizer — DOE 2019 Methodology"
+  description="How DehumidSizer calculates 2019 DOE pint capacity, cold-basement coil derating below 60°F, and monthly kWh cost."
+  jsonLd={[aboutLd, breadcrumbLd]}
+>
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-8 space-y-6" data-track-sec="about_methodology">
+    <div class="space-y-2 border-b pb-5" style="border-color:var(--border)">
+      <div class="mono-label" style="color:var(--accent)">Methodology & Editorial Standards</div>
+      <h1 class="text-3xl font-bold tracking-tight" style="color:var(--ink)">About {SITE.name}</h1>
+      <p class="font-serif-editorial text-lg leading-relaxed" style="color:var(--muted)">
+        An independent, browser-local engineering terminal built to end guesswork between outdated pre-2019 AHAM charts and real 2019 DOE basement dehumidifier ratings.
+      </p>
+      <div class="rounded-lg border px-4 py-3 text-xs font-mono" style="background:var(--surface-alt);border-color:var(--border);color:var(--ink)">
+        DOE 2019 / AHAM Sizing Verified: Dec 2026 · Independent Editorial — Zero Brand Sponsorship
+      </div>
+    </div>
+
+    <section class="space-y-3 text-sm leading-relaxed" style="color:var(--ink-secondary)">
+      <h2 class="text-lg font-bold" style="color:var(--ink)">1. DOE 2019 Appendix X1 Baseline (65°F / 60% RH)</h2>
+      <p>
+        In June 2019, the U.S. Department of Energy replaced the 80°F / 60% RH rating standard with a realistic 65°F / 60% RH test condition. A unit previously sold as a 70-pint dehumidifier now carries a 50-pint DOE rating with the exact same compressor. Every model in our 10-unit ledger lists both its official 2019 DOE pint capacity and its legacy pre-2019 equivalent so homeowners never double-size or under-size.
+      </p>
+
+      <h2 class="text-lg font-bold pt-2" style="color:var(--ink)">2. Cold-Basement Coil Derating (&lt;60°F)</h2>
+      <p>
+        Standard portable compressors lose roughly 2.4% latent extraction per degree Fahrenheit below 60°F as evaporator coils cycle off to clear frost. DehumidSizer automatically applies a cold-temp derating multiplier below 60°F and flags when a 33°F hot-gas defrost crawlspace unit (such as AlorAir Sentinel HD55 or Storm SLGR 850X) or rotary desiccant unit is required.
+      </p>
+
+      <h2 class="text-lg font-bold pt-2" style="color:var(--ink)">3. Primary Standards &amp; Authoritative Citations</h2>
+      <p>
+        Every sizing equation, Integrated Energy Factor (IEF), and moisture threshold on {SITE.name} is anchored to public federal and HVAC industry test procedures:
+      </p>
+      <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+        <li>
+          <a href="https://www.energystar.gov/products/dehumidifiers" target="_blank" rel="noopener noreferrer" class="font-semibold underline" style="color:var(--accent)">
+            ENERGY STAR Dehumidifiers
+          </a> — Official Integrated Energy Factor (IEF, L/kWh) and Most Efficient efficiency tiers.
+        </li>
+        <li>
+          <a href="https://www.ecfr.gov/" target="_blank" rel="noopener noreferrer" class="font-semibold underline" style="color:var(--accent)">
+            DOE 10 CFR 430 (2019 Test Procedure)
+          </a> — Federal Appendix X1 65°F / 60% RH pint-per-day rating methodology.
+        </li>
+        <li>
+          <a href="https://www.epa.gov/mold" target="_blank" rel="noopener noreferrer" class="font-semibold underline" style="color:var(--accent)">
+            EPA Mold &amp; Moisture Control Guide
+          </a> — Recommended 30%–50% indoor relative humidity ceiling to inhibit mold growth.
+        </li>
+        <li>
+          <a href="https://www.aham.org/" target="_blank" rel="noopener noreferrer" class="font-semibold underline" style="color:var(--accent)">
+            AHAM DH-1 Standard
+          </a> — Association of Home Appliance Manufacturers dehumidifier test and capacity verification reference.
+        </li>
+      </ul>
+
+      <div class="ui-card p-4 space-y-2 mt-4" style="border-left:4px solid var(--warn)">
+        <h2 class="text-sm font-bold" style="color:var(--ink)">When to Call a Waterproofing / HVAC Pro</h2>
+        <ul class="list-disc pl-5 space-y-1 text-xs leading-relaxed" style="color:var(--ink-secondary)">
+          <li><strong>Standing water seepage:</strong> A dehumidifier removes airborne vapor, not hydrostatic foundation leaks — fix exterior grading, gutters, or French drains/sump pumps first.</li>
+          <li><strong>Ambient temp &lt;55°F compressor frosting:</strong> Standard residential portables ice over rapidly below 55°F; consult an HVAC pro for 33°F hot-gas defrost or rotary desiccant equipment.</li>
+          <li><strong>Crawlspace encapsulation vapor barrier:</strong> Unsealed dirt crawlspaces pull continuous ground vapor; install a 12–20 mil sealed vapor barrier before sizing a dehumidifier.</li>
+        </ul>
+      </div>
+
+      <h2 class="text-lg font-bold pt-2" style="color:var(--ink)">4. Reader-Supported Independence</h2>
+      <p>
+        {SITE.name} runs 100% free with zero account walls. Product links routed through <code class="font-mono text-xs">/api/go</code> participate in the Amazon Services LLC Associates Program. We never hardcode live retail prices (only verified MSRP tiers) and we publish explicit "Who Should Skip" warnings on every model and scenario.
+      </p>
+
+      <p class="pt-2">
+        Spotted a spec update or want a model added? Reach us at{' '}
+        <a href={`mailto:${SITE.email}`} class="font-semibold underline" style="color:var(--accent)">
+          {SITE.email}
+        </a>{' '}
+        or visit our <a href="/contact/" class="font-semibold underline" style="color:var(--accent)">Contact page</a>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

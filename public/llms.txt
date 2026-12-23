@@ -1,0 +1,21 @@
+# DehumidSizer
+
+> DOE 2019 Basement & Crawlspace Dehumidifier Sizing Terminal — calculate exact pint/day capacity, cold-basement (<60°F) derating, monthly kWh cost, and side-by-side specs for 10 verified dehumidifiers.
+
+## Key Pages
+- [Sizing Terminal](https://dehumidsizer.com/): Interactive DOE 2019 pint calculator, reactive SVG basement moisture cross-section, cold-temp defrost check, and 1200x630 shareable spec card
+- [Compare 10 Models](https://dehumidsizer.com/compare/): Verified 2026 spec ledger (Midea Cube 50/35, Frigidaire FFAP5034W1, hOmeLabs 50, GE 50 Pump, AlorAir HD55 & SLGR 850X, Aprilaire E080, Santa Fe Compact70, LG PuriCare 50) + 10 head-to-head matchups
+- [Space Scenarios](https://dehumidsizer.com/spaces/): 12 worked AHAM/DOE-2019 sizing proofs covering 500–4,000 sq ft basements, 54°F crawlspaces, 50°F cold cellars, high ceilings, and flood recovery
+- [Field Playbook](https://dehumidsizer.com/playbook/): Technical walkthroughs on DOE 2019 vs pre-2019 ratings, condensate pumps, and hygrometer placement
+- [About](https://dehumidsizer.com/about/): Editorial methodology and psychrometric sizing formulas
+- [Contact](https://dehumidsizer.com/contact/): Support and model request contact
+- [Privacy](https://dehumidsizer.com/privacy/): Privacy and cookie policy
+- [Disclosure & Refund Policy](https://dehumidsizer.com/refund/): Amazon Associates FTC disclosure and third-party terms
+
+## Agentic & MCP Discovery
+- [AI Catalog (ARD 1.0)](https://dehumidsizer.com/.well-known/ai-catalog.json): Machine-readable catalog of read-only MCP resources
+- [MCP Server Card](https://dehumidsizer.com/mcp/server-card): Tool schemas (`calculate_dehumidifier_pints`, `compare_dehumidifier_models`)
+- [Read-Only MCP Endpoint](https://dehumidsizer.com/mcp): JSON-RPC 2.0 Streamable HTTP endpoint (`tools/list`, `tools/call`)
+
+## Contact
+- Email: support@dehumidsizer.com

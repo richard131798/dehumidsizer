@@ -1,0 +1,155 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const contactFaq = [
+  {
+    q: 'How fast do you verify new DOE 2019 dehumidifier models?',
+    a: 'We cross-check official Energy Star IEF (L/kWh), DOE Appendix X1 65°F/60% RH pint ratings, wattage, and minimum defrost temperature within 5 business days of submission.',
+  },
+  {
+    q: 'Can I embed the DehumidSizer calculator on my HVAC or home-inspection blog?',
+    a: 'Yes. Append ?embed=1 to any URL or use the zero-watermark iframe snippet on the homepage. No API key or fee is required.',
+  },
+];
+
+const contactLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ContactPage',
+    name: `Contact ${SITE.name}`,
+    url: `${SITE.url}/contact/`,
+    mainEntity: {
+      '@type': 'Organization',
+      name: SITE.name,
+      url: SITE.url,
+      email: SITE.email,
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: contactFaq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const inquiryTemplate = `Subject: DehumidSizer Sizing Check / Model Request
+Room Footprint: 1,500 sq ft x 8.0 ft ceiling (12,000 cu ft)
+Measured Hygrometer RH: 72% RH at 58°F ambient
+Drainage Option: Gravity floor drain / 14 ft vertical pump lift
+Electricity Rate: $0.17/kWh
+Question or Model Spec URL: `;
+---
+
+<BaseLayout
+  title="Contact DehumidSizer — Support & Feedback"
+  description="Contact the DehumidSizer engineering desk for DOE 2019 spec corrections, new model requests, or iframe widget embed support."
+  jsonLd={contactLd}
+>
+  <section class="mx-auto max-w-3xl px-4 py-10 sm:px-8 space-y-7" data-track-sec="contact_page">
+    <div class="space-y-2 border-b pb-5" style="border-color:var(--border)">
+      <div class="mono-label" style="color:var(--accent)">Support & Spec Corrections</div>
+      <h1 class="text-3xl font-bold tracking-tight" style="color:var(--ink)">Contact {SITE.name}</h1>
+      <p class="font-serif-editorial text-lg leading-relaxed" style="color:var(--muted)">
+        Questions about a basement moisture calculation, Energy Star IEF spec update, cold-basement defrost threshold, or iframe widget embed? Send our engineering desk a direct note.
+      </p>
+      <div class="flex flex-wrap gap-2.5 pt-2">
+        <a href="/" class="ui-btn-primary px-4 py-2 text-xs font-bold">Open Sizing Terminal →</a>
+        <a href="/compare/" class="ui-btn-secondary px-4 py-2 text-xs font-semibold">Compare 10 Models →</a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="ui-card p-5 space-y-2">
+        <div class="mono-label" style="color:var(--accent)">Direct Email</div>
+        <h2 class="text-base font-bold" style="color:var(--ink)">Engineering & Editorial Desk</h2>
+        <p class="text-xs leading-relaxed" style="color:var(--muted)">
+          For verified spec sheet corrections, new DOE 2019 model requests, or crawlspace sizing sanity checks:
+        </p>
+        <a
+          href={`mailto:${SITE.email}`}
+          class="inline-block pt-1 font-mono text-sm font-semibold underline"
+          style="color:var(--accent)"
+        >
+          {SITE.email}
+        </a>
+      </div>
+
+      <div class="ui-card p-5 space-y-2">
+        <div class="mono-label" style="color:var(--accent)">Turnaround SLA</div>
+        <h2 class="text-base font-bold" style="color:var(--ink)">2-Business-Day Review</h2>
+        <p class="text-xs leading-relaxed" style="color:var(--muted)">
+          We review spec sheet submissions and publisher embed requests within 2 business days. Always include measured hygrometer RH (%), ambient temperature (°F), and square footage.
+        </p>
+      </div>
+    </div>
+
+    {/* Required Spec Verification Table */}
+    <div class="space-y-2.5">
+      <h2 class="text-lg font-bold" style="color:var(--ink)">Data Fields Required for New Model Submissions</h2>
+      <div class="overflow-x-auto ui-card">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b mono-label" style="border-color:var(--border);background:var(--surface-alt);color:var(--muted)">
+              <th class="py-2 px-3">Parameter</th>
+              <th class="py-2 px-3">Required Standard</th>
+              <th class="py-2 px-3">Example Verified Value</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y font-mono" style="border-color:var(--border)">
+            <tr>
+              <td class="py-2 px-3 font-sans font-semibold" style="color:var(--ink)">Rated Capacity</td>
+              <td class="py-2 px-3">DOE 2019 (65°F / 60% RH)</td>
+              <td class="py-2 px-3">50 pints/day (70 legacy)</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-3 font-sans font-semibold" style="color:var(--ink)">Energy Factor</td>
+              <td class="py-2 px-3">Energy Star IEF (L/kWh)</td>
+              <td class="py-2 px-3">2.05 L/kWh @ 530W</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-3 font-sans font-semibold" style="color:var(--ink)">Low-Temp Floor</td>
+              <td class="py-2 px-3">Manufacturer Spec (°F)</td>
+              <td class="py-2 px-3">33°F hot-gas / 41°F auto</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-3 font-sans font-semibold" style="color:var(--ink)">Pump Lift & Noise</td>
+              <td class="py-2 px-3">Vertical ft / dBA @ 1m</td>
+              <td class="py-2 px-3">16 ft pump / 47 dBA</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {/* Checklist & Copyable Template */}
+    <div class="ui-card p-5 space-y-3">
+      <h2 class="text-base font-bold" style="color:var(--ink)">Before You Email a Sizing Question</h2>
+      <ul class="list-disc pl-5 space-y-1.5 text-xs leading-relaxed" style="color:var(--ink-secondary)">
+        <li>Measure ambient humidity for 24 hours with a calibrated digital hygrometer (not the dehumidifier’s onboard sensor).</li>
+        <li>Record basement air temperature in °F—spaces below 60°F require cold-coil derating and hot-gas defrost.</li>
+        <li>Note whether you have a working floor drain, sump crock, or need a 16-ft vertical condensate pump.</li>
+      </ul>
+      <pre
+        class="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed border rounded-lg"
+        style="background:var(--bg);border-color:var(--border);color:var(--ink)"
+      >{inquiryTemplate}</pre>
+    </div>
+
+    <div class="space-y-2 border-t pt-5" style="border-color:var(--border)">
+      <h2 class="text-base font-bold" style="color:var(--ink)">Support FAQ</h2>
+      <div class="divide-y border-t border-b" style="border-color:var(--border)">
+        {contactFaq.map((f) => (
+          <div class="py-3 space-y-1">
+            <h3 class="text-sm font-bold" style="color:var(--ink)">{f.q}</h3>
+            <p class="text-xs leading-relaxed" style="color:var(--muted)">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
